@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué le ponemos a la pizza?</title>
+<style>
+:root{
+  --bg:#f6ecd9; --card:#fffaf0; --ink:#2b1d14; --muted:#74624f; --line:#e6d8bd;
+  --h:#c8452d; --m:#1b6f9c; --sel:#f7ead0; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17120f; --card:#231c18; --ink:#f6ecdf; --muted:#b9a793; --line:#3d322a;
+        --h:#dd6446; --m:#3b93c4; --sel:#332820; color-scheme:dark;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px}
+main{max-width:860px;margin:auto}
+h1{font:700 clamp(28px,6vw,46px)/1.1 Georgia,"Times New Roman",serif;margin:0 0 6px}
+h2{font:700 21px Georgia,serif;margin:0 0 4px}
+p{margin:0;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+.pizzas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+figure{margin:0;text-align:center}
+figure svg{width:100%;max-width:330px;height:auto}
+figcaption b{display:block;font:700 clamp(30px,7vw,44px) Georgia,serif}
+.who{font-weight:700}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:var(--h)}
+.dot.m{background:var(--m);border-radius:2px;transform:rotate(45deg)}
+#verdict{text-align:center;margin-top:10px;color:var(--ink)}
+.piece{transform-box:fill-box;transform-origin:center;animation:drop .45s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-22px) scale(1.5)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.piece{animation:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--m);outline-offset:2px}
+.row,.axis{display:grid;grid-template-columns:96px 1fr 62px;gap:10px;align-items:center;width:100%}
+.row{border:0;border-radius:8px;padding:0 6px;height:30px;text-align:left}
+.row:hover,.row[aria-pressed="true"]{background:var(--sel);color:var(--ink)}
+.axis{padding:0 6px;height:20px;font-size:12px;color:var(--muted)}
+.track{position:relative;height:100%}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.axis span span{position:absolute;transform:translateX(-50%)}
+.link{position:absolute;top:calc(50% - 1.5px);height:3px;background:var(--muted);opacity:.4}
+.pt{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--h);box-shadow:0 0 0 2px var(--card)}
+.pt.m{background:var(--m);border-radius:2px;transform:rotate(45deg) scale(.92)}
+.gap{font-size:12px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:8px 12px;border-radius:10px;font-size:13px;opacity:0;z-index:2;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+summary{cursor:pointer;font-weight:700}
+footer{font-size:12px;color:var(--muted);margin-top:16px}
+a{color:inherit}
+@media (max-width:520px){
+  section{padding:14px}.pizzas{gap:6px}
+  .row,.axis{grid-template-columns:84px 1fr 48px;gap:6px;font-size:13px}
+  .axis .odd{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Qué le ponemos a la pizza?</h1>
+  <p>Porcentaje de hombres y mujeres que dice que le gusta cada ingrediente. Encuesta de YouGov en Gran Bretaña, 2017.</p>
+
+  <section aria-live="polite">
+    <h2 id="name"></h2>
+    <p>Cada porción de ingrediente sobre la pizza equivale a 1 de cada 100 personas.</p>
+    <div class="pizzas">
+      <figure><svg id="pH" viewBox="0 0 320 320" role="img"></svg>
+        <figcaption><b id="vH"></b><span class="who"><i class="dot"></i>Hombres</span></figcaption></figure>
+      <figure><svg id="pM" viewBox="0 0 320 320" role="img"></svg>
+        <figcaption><b id="vM"></b><span class="who"><i class="dot m"></i>Mujeres</span></figcaption></figure>
+    </div>
+    <p id="verdict"></p>
+  </section>
+
+  <section>
+    <h2>Todos los ingredientes</h2>
+    <p>Tocá una fila para armar las pizzas.</p>
+    <div class="bar">
+      <span class="who"><i class="dot"></i>Hombres</span>
+      <span class="who" style="margin-right:auto"><i class="dot m"></i>Mujeres</span>
+      <span>Ordenar:</span>
+      <button data-s="t" aria-pressed="true">Total</button>
+      <button data-s="h" aria-pressed="false">Hombres</button>
+      <button data-s="m" aria-pressed="false">Mujeres</button>
+      <button data-s="g" aria-pressed="false">Brecha</button>
+    </div>
+    <div class="axis"><span></span><span class="track" id="ax"></span><span class="gap">Brecha</span></div>
+    <div id="rows"></div>
+  </section>
+
+  <section>
+    <details>
+      <summary>Ver la tabla de datos</summary>
+      <table><thead><tr><th>Ingrediente</th><th>Total %</th><th>Hombres %</th><th>Mujeres %</th></tr></thead><tbody id="tb"></tbody></table>
+    </details>
+  </section>
+
+  <footer>
+    Datos: <a href="https://yougov.co.uk/news/2017/03/06/does-pineapple-belong-pizza">YouGov (2017)</a>,
+    vía <a href="https://makeovermonday.vercel.app/dataset/2020w13-does-pineapple-belong-on-a-pizza">MakeoverMonday 2020, semana 13</a>.
+    La brecha es la diferencia en puntos porcentuales (pp) entre hombres y mujeres.
+  </footer>
+</main>
+<div id="tip"></div>
+
+<script>
+// [nombre, total, hombres, mujeres, forma, color]
+const D = [
+ ["Champiñones",65,63,68,"hongo","#d9bd94"], ["Cebolla",62,62,63,"aro","#a65a92"],
+ ["Jamón",61,66,56,"feta","#e88f93"], ["Morrón",60,63,57,"tira","#3f9142"],
+ ["Pollo",56,60,52,"trozo","#e9c17e"], ["Pepperoni",56,66,46,"rodaja","#b3261e"],
+ ["Tomate",51,49,54,"tomate","#e0452f"], ["Panceta",49,56,43,"panceta","#a8432f"],
+ ["Ananá",42,40,44,"anana","#f6c531"], ["Choclo",42,38,46,"grano","#f4d338"],
+ ["Carne",36,47,26,"carne","#6e3f27"], ["Aceitunas",33,33,32,"aro","#33312c"],
+ ["Ají picante",31,42,22,"aji","#d62f1f"], ["Jalapeños",30,39,21,"jalapeno","#4c7a25"],
+ ["Espinaca",26,20,32,"hoja","#2f6b35"], ["Cerdo",25,34,17,"trozo","#c98f6b"],
+ ["Atún",22,23,21,"carne","#c7a29a"], ["Anchoas",18,21,15,"anchoa","#7d6a5c"],
+ ["Otra cosa",11,12,10,"duda","#7b5ea7"]
+].map(([n,t,h,m,f,c]) => ({n,t,h,m,f,c,g:h-m}));
+
+const $ = id => document.getElementById(id);
+
+function shape(f,c){
+  const s = 'stroke="rgba(60,25,5,.45)" stroke-width="1"';
+  switch(f){
+    case "hongo": return `<path d="M-10 1C-10-11 10-11 10 1Z M-3 1h6l1 8h-8Z" fill="${c}" ${s}/>`;
+    case "aro": return `<circle r="7" fill="none" stroke="${c}" stroke-width="4"/>`;
+    case "feta": return `<path d="M-9-7L8-9L10 6L-6 9Z" fill="${c}" ${s}/>`;
+    case "tira": return `<path d="M-10 4Q0-12 10 4" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+    case "trozo": return `<path d="M-9-2Q-6-10 3-8Q11-5 8 3Q5 10-3 8Q-11 6-9-2Z" fill="${c}" ${s}/>`;
+    case "rodaja": return `<circle r="10" fill="${c}" ${s}/><circle cx="-3" cy="-2" r="1.8" fill="#e98b6f"/><circle cx="4" cy="3" r="1.5" fill="#e98b6f"/>`;
+    case "tomate": return `<circle r="9" fill="${c}" ${s}/><circle r="5.5" fill="#f58a6c"/><path d="M0-5V5M-5 0H5" stroke="${c}" stroke-width="1.6"/>`;
+    case "panceta": return `<path d="M-11-2q5-6 11 0t11 0v6q-5 6-11 0t-11 0Z" fill="${c}" ${s}/><path d="M-11 1q5-6 11 0t11 0" fill="none" stroke="#f0c9b0" stroke-width="1.8"/>`;
+    case "anana": return `<path d="M-10 7L0-10L10 7Q0 12-10 7Z" fill="${c}" ${s}/>`;
+    case "grano": return `<path d="M-6-4Q0-11 6-4L3 8H-3Z" fill="${c}" ${s}/>`;
+    case "carne": return `<path d="M-7-5L0-8L8-3L6 6L-2 8L-9 2Z" fill="${c}" ${s}/>`;
+    case "aji": return `<path d="M-10-5Q2-5 11 7Q-2 6-10-5Z" fill="${c}" ${s}/><path d="M-10-5l-2-3" stroke="#3f9142" stroke-width="2.5"/>`;
+    case "jalapeno": return `<circle r="8.5" fill="${c}" ${s}/><circle r="4.5" fill="#b9d67a"/><circle cx="-2" r="1.2" fill="#f4eecb"/><circle cx="2" cy="1" r="1.2" fill="#f4eecb"/>`;
+    case "hoja": return `<path d="M0-11Q11-2 0 11Q-11-2 0-11Z" fill="${c}" ${s}/><path d="M0-8V9" stroke="#8fbf7f" stroke-width="1.3"/>`;
+    case "anchoa": return `<path d="M-11 0Q-2-7 7 0Q-2 7-11 0ZM7 0l5-5v10Z" fill="${c}" ${s}/><circle cx="-7" cy="-1" r="1.2" fill="#fff"/>`;
+    default: return `<circle r="8" fill="${c}"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">?</text>`;
+  }
+}
+
+// 100 posiciones parejas (filotaxis); se ocupan en orden disperso
+const SPOTS = Array.from({length:100},(_,i)=>{
+  const r = 127*Math.sqrt((i+.5)/100), a = i*2.39996;
+  return {x:160+r*Math.cos(a), y:160+r*Math.sin(a), rot:(i*73)%360, k:Math.abs(Math.sin((i+1)*12.9898)*43758.5453)%1};
+}).sort((a,b)=>a.k-b.k);
+
+function pizza(el,d,val,quien){
+  const pieces = SPOTS.slice(0,val).map((p,i)=>
+    `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><g class="piece" style="animation-delay:${i*7}ms"><g transform="rotate(${p.rot}) scale(.95)">${shape(d.f,d.c)}</g></g></g>`).join("");
+  el.setAttribute("aria-label",`Pizza de ${quien}: ${val}% elige ${d.n}`);
+  el.innerHTML = `<circle cx="160" cy="160" r="157" fill="#c9893f"/><circle cx="160" cy="160" r="149" fill="#e5ad5c"/>
+    <circle cx="160" cy="160" r="142" fill="#b8371f"/><circle cx="160" cy="160" r="136" fill="#f8d77c"/>
+    <g fill="#fbe6a6"><circle cx="105" cy="110" r="30"/><circle cx="215" cy="130" r="38"/><circle cx="140" cy="215" r="42"/><circle cx="225" cy="215" r="22"/></g>${pieces}`;
+}
+
+let actual = D.find(d=>d.n==="Ananá"), orden = "t";
+
+function select(d){
+  actual = d;
+  $("name").textContent = d.n;
+  pizza($("pH"),d,d.h,"hombres"); pizza($("pM"),d,d.m,"mujeres");
+  $("vH").textContent = d.h+"%"; $("vM").textContent = d.m+"%";
+  const g = Math.abs(d.g);
+  $("verdict").textContent = `Lo elige el ${d.t}% del total. ` +
+    (g===0 ? "Hombres y mujeres, empatados." : `Brecha de ${g} pp a favor de ${d.g>0?"los hombres":"las mujeres"}.`);
+  document.querySelectorAll(".row").forEach(r=>r.setAttribute("aria-pressed", r.dataset.n===d.n));
+}
+
+const X = v => v/70*100 + "%";
+const lines = [0,10,20,30,40,50,60,70];
+$("ax").innerHTML = lines.map(v=>`<span class="${v%20?"odd":""}" style="position:absolute;left:${X(v)};transform:translateX(-50%)">${v}%</span>`).join("");
+
+function render(){
+  const key = orden==="g" ? d=>Math.abs(d.g) : d=>d[orden];
+  const list = [...D].sort((a,b)=>(a.f==="duda")-(b.f==="duda") || key(b)-key(a));
+  $("rows").innerHTML = list.map(d=>`
+    <button class="row" data-n="${d.n}" aria-pressed="${d===actual}" aria-label="${d.n}: hombres ${d.h}%, mujeres ${d.m}%">
+      <span>${d.n}</span>
+      <span class="track">${lines.map(v=>`<i class="grid" style="left:${X(v)}"></i>`).join("")}
+        <i class="link" style="left:${X(Math.min(d.h,d.m))};width:${X(Math.abs(d.g))}"></i>
+        <i class="pt" style="left:${X(d.h)}"></i><i class="pt m" style="left:${X(d.m)}"></i></span>
+      <span class="gap">${d.g===0?"=":"+"+Math.abs(d.g)+(d.g>0?" H":" M")}</span>
+    </button>`).join("");
+}
+
+$("rows").addEventListener("click",e=>{
+  const r = e.target.closest(".row"); if(!r) return;
+  select(D.find(d=>d.n===r.dataset.n));
+  const top = $("name").closest("section");
+  if(top.getBoundingClientRect().bottom < innerHeight*.4) top.scrollIntoView({behavior:"smooth"});
+});
+$("rows").addEventListener("pointermove",e=>{
+  const r = e.target.closest(".row"), tip = $("tip");
+  if(!r || e.pointerType!=="mouse"){tip.style.opacity=0;return;}
+  const d = D.find(x=>x.n===r.dataset.n);
+  tip.innerHTML = `<b>${d.n}</b><br>Hombres ${d.h}% · Mujeres ${d.m}%<br>Total ${d.t}%`;
+  tip.style.left = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8)+"px";
+  tip.style.top = (e.clientY+14)+"px"; tip.style.opacity = 1;
+});
+$("rows").addEventListener("pointerleave",()=>$("tip").style.opacity=0);
+
+document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{
+  orden = b.dataset.s;
+  document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  render();
+}));
+
+$("tb").innerHTML = D.map(d=>`<tr><td>${d.n}</td><td>${d.t}</td><td>${d.h}</td><td>${d.m}</td></tr>`).join("");
+render(); select(actual);
+</script>
+</body>
+</html>
